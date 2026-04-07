@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+  />
+  <title>Çarpım Savaşı</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@800;900&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --p1: #00e5ff;
+      --p2: #ff9100;
+      --correct: #00ff88;
+      --wrong: #ff3355;
+      --bg: #0a0a14;
+      --panel-line-1: rgba(0, 229, 255, 0.22);
+      --panel-line-2: rgba(255, 145, 0, 0.22);
+      --text-soft: rgba(255,255,255,.45);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Nunito', sans-serif;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      min-height: 100dvh;
+      min-height: 100svh;
+    }
+
+    #game {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      height: 100svh;
+      overflow: hidden;
+      padding:
+        max(4px, env(safe-area-inset-top))
+        max(4px, env(safe-area-inset-right))
+        max(4px, env(safe-area-inset-bottom))
+        max(4px, env(safe-area-inset-left));
+      gap: 4px;
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,.03), transparent 45%),
+        var(--bg);
+    }
+
+    .pzone {
+      flex: 0 0 38%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      position: relative;
+      overflow: hidden;
+      gap: 8px;
+      min-height: 0;
+      border-radius: 16px;
+      backdrop-filter: blur(2px);
+    }
+
+    #pzone1 {
+      transform: rotate(180deg);
+      background: linear-gradient(180deg, rgba(0,229,255,.10) 0%, transparent 100%);
+      border: 1px solid var(--panel-line-1);
+    }
+
+    #pzone2 {
+      background: linear-gradient(0deg, rgba(255,145,0,.10) 0%, transparent 100%);
+      border: 1px solid var(--panel-line-2);
+    }
+
+    .next-ov {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease;
+      background: rgba(0,0,0,.46);
+      backdrop-filter: blur(3px);
+    }
+
+    .next-ov.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .next-pulse {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(.9rem, 2.2vh, 1.15rem);
+      letter-spacing: 3px;
+      animation: blink 1s infinite;
+      text-align: center;
+      padding: 0 10px;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .18; }
+    }
+
+    .score-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 52px;
+      flex-shrink: 0;
+    }
+
+    .score-num {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(1.9rem, 4.1vh, 2.6rem);
+      line-height: 1;
+    }
+
+    .score-lbl {
+      font-size: clamp(.42rem, 1vh, .55rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: .55;
+      margin-top: 2px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .q-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .q-lbl {
+      font-size: clamp(.42rem, 1vh, .55rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: .35;
+    }
+
+    .q-text {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(2rem, 4.7vh, 3rem);
+      letter-spacing: 1px;
+      color: #fff;
+      text-shadow: 0 0 18px rgba(255,255,255,.22);
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .wait-txt {
+      font-size: clamp(.43rem, 1vh, .58rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      opacity: .42;
+      text-align: center;
+      min-height: 14px;
+      line-height: 1.15;
+      padding: 0 4px;
+    }
+
+    .ans-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: min(23vw, 90px);
+      flex-shrink: 0;
+      min-height: 0;
+    }
+
+    .abtn {
+      width: 100%;
+      min-height: 0;
+      padding: 9px 0;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,.13);
+      background: rgba(255,255,255,.05);
+      color: #fff;
+      font-family: 'Bangers', cursive;
+      font-size: clamp(1.25rem, 3.1vh, 1.65rem);
+      letter-spacing: 1px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      transition: transform .08s ease, background .2s ease, border-color .2s ease, opacity .2s ease;
+    }
+
+    .abtn:active {
+      transform: scale(.93);
+    }
+
+    .abtn.correct {
+      background: rgba(0,255,136,.24);
+      border-color: var(--correct);
+      color: var(--correct);
+      animation: cpulse .35s ease;
+    }
+
+    .abtn.wrong {
+      background: rgba(255,51,85,.2);
+      border-color: var(--wrong);
+      color: var(--wrong);
+    }
+
+    .abtn.off {
+      opacity: .32;
+      pointer-events: none;
+    }
+
+    @keyframes cpulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes fgreen {
+      0% { background: rgba(0,255,136,0); }
+      35% { background: rgba(0,255,136,.22); }
+      100% { background: rgba(0,255,136,.05); }
+    }
+
+    @keyframes fred {
+      0% { background: rgba(255,51,85,0); }
+      35% { background: rgba(255,51,85,.22); }
+      100% { background: rgba(255,51,85,0); }
+    }
+
+    .fz-ok { animation: fgreen .7s ease forwards; }
+    .fz-bad { animation: fred .7s ease forwards; }
+
+    #arena {
+      flex: 0 0 24%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: linear-gradient(90deg, #0a0a14 0%, #12122a 50%, #0a0a14 100%);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.08);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .hp-strip {
+      position: absolute;
+      top: 8%;
+      bottom: 8%;
+      width: 6px;
+      border-radius: 4px;
+      background: rgba(255,255,255,.07);
+      overflow: hidden;
+    }
+
+    #hs1 { left: 6px; }
+    #hs2 { right: 6px; }
+
+    .hp-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-radius: 4px;
+      transition: height .45s ease;
+    }
+
+    #hf1 { background: linear-gradient(0deg, #0072ff, #00e5ff); }
+    #hf2 { background: linear-gradient(0deg, #ff6a00, #ff9100); }
+
+    .hp-num {
+      position: absolute;
+      font-family: 'Bangers', cursive;
+      font-size: clamp(.62rem, 1.5vh, .8rem);
+      letter-spacing: 1px;
+      z-index: 3;
+    }
+
+    #hn1 {
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%) rotate(90deg);
+      color: var(--p1);
+    }
+
+    #hn2 {
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-90deg);
+      color: var(--p2);
+    }
+
+    #rdots {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 5px;
+      z-index: 5;
+    }
+
+    .rdot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #222;
+      transition: background .3s ease;
+    }
+
+    .rdot.p1 { background: var(--p1); }
+    .rdot.p2 { background: var(--p2); }
+
+    #battle {
+      position: absolute;
+      inset: 0;
+    }
+
+    #arena::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 6%;
+      bottom: 6%;
+      width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(255,255,255,.06), transparent);
+    }
+
+    .fighter {
+      position: absolute;
+      bottom: 4px;
+      transition: left .22s ease, right .22s ease;
+      will-change: transform, left, right;
+    }
+
+    .dpop {
+      position: absolute;
+      font-family: 'Bangers', cursive;
+      font-size: clamp(1.05rem, 2.4vh, 1.3rem);
+      color: var(--wrong);
+      pointer-events: none;
+      text-shadow: 0 0 12px rgba(255,51,85,.9);
+      animation: dpopA .9s ease forwards;
+      z-index: 40;
+    }
+
+    @keyframes dpopA {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-44px) scale(.45); }
+    }
+
+    .slash {
+      position: absolute;
+      height: 3px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, transparent, #fff 50%, transparent);
+      pointer-events: none;
+      animation: slashA .38s ease forwards;
+    }
+
+    @keyframes slashA {
+      0%   { opacity: 1; transform: rotate(-22deg) scaleX(0); }
+      45%  { opacity: 1; transform: rotate(-22deg) scaleX(1); }
+      100% { opacity: 0; transform: rotate(-22deg) scaleX(.35) translateX(14px); }
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .shake { animation: shake .38s ease; }
+
+    #intro,
+    #result {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0,0,0,.88);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #intro.show,
+    #result.show {
+      display: flex;
+    }
+
+    .panel {
+      max-width: 560px;
+    }
+
+    .title {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(2.2rem, 5.5vh, 3.3rem);
+      letter-spacing: 3px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: rgba(255,255,255,.82);
+      font-size: clamp(.95rem, 2.1vh, 1.15rem);
+      line-height: 1.4;
+    }
+
+    .res-title {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(2.3rem, 5vh, 3rem);
+      letter-spacing: 4px;
+      text-align: center;
+    }
+
+    .primary-btn {
+      padding: 14px 34px;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(135deg, #00e5ff, #0072ff);
+      color: #fff;
+      font-family: 'Bangers', cursive;
+      font-size: clamp(1.2rem, 2.7vh, 1.5rem);
+      letter-spacing: 3px;
+      cursor: pointer;
+      -webkit-appearance: none;
+    }
+
+    .muted {
+      color: var(--text-soft);
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+
+    @media (max-height: 520px) {
+      #game { gap: 3px; padding: 3px; }
+      .pzone, #arena { border-radius: 12px; }
+      .pzone { padding: 6px 8px; }
+      .ans-col { gap: 5px; width: min(22vw, 84px); }
+      .abtn { padding: 7px 0; }
+      .q-text { font-size: clamp(1.7rem, 4.2vh, 2.4rem); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div class="pzone" id="pzone1">
+      <div class="next-ov" id="nov1">
+        <div class="next-pulse" style="color:var(--p1)">👆 SONRAKİ SORU</div>
+      </div>
+
+      <div class="score-wrap">
+        <div class="score-num" id="sc1" style="color:var(--p1)">100</div>
+        <div class="score-lbl" style="color:var(--p1)">OYUNCU 1</div>
+      </div>
+
+      <div class="q-wrap">
+        <div class="q-lbl">SORU</div>
+        <div class="q-text" id="q1">?</div>
+        <div class="wait-txt" id="w1"></div>
+      </div>
+
+      <div class="ans-col" id="a1"></div>
+    </div>
+
+    <div id="arena">
+      <div class="hp-strip" id="hs1"><div class="hp-fill" id="hf1" style="height:100%"></div></div>
+      <div class="hp-strip" id="hs2"><div class="hp-fill" id="hf2" style="height:100%"></div></div>
+      <div class="hp-num" id="hn1">100</div>
+      <div class="hp-num" id="hn2">100</div>
+      <div id="rdots"></div>
+      <div id="battle"></div>
+    </div>
+
+    <div class="pzone" id="pzone2">
+      <div class="next-ov" id="nov2">
+        <div class="next-pulse" style="color:var(--p2)">👆 SONRAKİ SORU</div>
+      </div>
+
+      <div class="ans-col" id="a2"></div>
+
+      <div class="q-wrap">
+        <div class="q-lbl">SORU</div>
+        <div class="q-text" id="q2">?</div>
+        <div class="wait-txt" id="w2"></div>
+      </div>
+
+      <div class="score-wrap">
+        <div class="score-num" id="sc2" style="color:var(--p2)">100</div>
+        <div class="score-lbl" style="color:var(--p2)">OYUNCU 2</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="intro" class="show">
+    <div class="panel">
+      <div class="title">ÇARPIM SAVAŞI</div>
+      <div class="subtitle">
+        Telefonu yatay koy. İki oyuncu karşılıklı oynasın.<br>
+        İlk doğru cevabı veren saldırır.
+      </div>
+    </div>
+    <button class="primary-btn" id="startBtn">BAŞLAT</button>
+    <div class="muted">Kazanan taraf kendi alanına dokununca sonraki soru gelir.</div>
+  </div>
+
+  <div id="result">
+    <div class="res-title" id="resTitle"></div>
+    <button class="primary-btn" id="restartBtn">YENİDEN OYNA</button>
+  </div>
+
+  <script>
+    const MAX_HP = 100;
+    const DAMAGE = 20;
+    const ROUNDS = 7;
+
+    const state = {
+      hp: [MAX_HP, MAX_HP],
+      answered: [false, false],
+      roundDone: false,
+      roundWinner: null,
+      canNext: [false, false],
+      gameOver: false,
+      roundNum: 0,
+      currentQ: null,
+      pool: [],
+      poolIndex: 0,
+      started: false
+    };
+
+    const el = {
+      q1: document.getElementById('q1'),
+      q2: document.getElementById('q2'),
+      w1: document.getElementById('w1'),
+      w2: document.getElementById('w2'),
+      a1: document.getElementById('a1'),
+      a2: document.getElementById('a2'),
+      sc1: document.getElementById('sc1'),
+      sc2: document.getElementById('sc2'),
+      hf1: document.getElementById('hf1'),
+      hf2: document.getElementById('hf2'),
+      hn1: document.getElementById('hn1'),
+      hn2: document.getElementById('hn2'),
+      pzone1: document.getElementById('pzone1'),
+      pzone2: document.getElementById('pzone2'),
+      nov1: document.getElementById('nov1'),
+      nov2: document.getElementById('nov2'),
+      rdots: document.getElementById('rdots'),
+      battle: document.getElementById('battle'),
+      intro: document.getElementById('intro'),
+      result: document.getElementById('result'),
+      resTitle: document.getElementById('resTitle'),
+      startBtn: document.getElementById('startBtn'),
+      restartBtn: document.getElementById('restartBtn')
+    };
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function generatePool() {
+      const questions = [];
+      for (let a = 2; a <= 9; a++) {
+        for (let b = 2; b <= 9; b++) {
+          questions.push({ a, b, ans: a * b });
+        }
+      }
+      return shuffle(questions);
+    }
+
+    function nextQuestionFromPool() {
+      if (state.poolIndex >= state.pool.length) {
+        state.pool = generatePool();
+        state.poolIndex = 0;
+      }
+      return state.pool[state.poolIndex++];
+    }
+
+    function buildWrongOptions(correct) {
+      const set = new Set();
+      while (set.size < 2) {
+        const delta = (Math.floor(Math.random() * 9) + 1) * (Math.random() < 0.5 ? 1 : -1);
+        const wrong = correct + delta;
+        if (wrong > 0 && wrong !== correct) {
+          set.add(wrong);
+        }
+      }
+      return [...set];
+    }
+
+    function fighterSVG(color, flip) {
+      const transform = flip ? 'transform="scale(-1,1) translate(-60,0)"' : '';
+      return `
+        <svg width="60" height="80" viewBox="0 0 60 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g ${transform}>
+            <circle cx="30" cy="10" r="9" stroke="${color}" stroke-width="2.5"/>
+            <circle cx="26.5" cy="9" r="1.4" fill="${color}"/>
+            <circle cx="33.5" cy="9" r="1.4" fill="${color}"/>
+            <path d="M25 14.5 Q30 12 35 14.5" stroke="${color}" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <line x1="30" y1="19" x2="30" y2="50" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="30" y1="26" x2="46" y2="15" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="44" y1="12" x2="50" y2="18" stroke="${color}" stroke-width="3" stroke-linecap="round"/>
+            <line x1="41" y1="15" x2="47" y2="15" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+            <line x1="50" y1="18" x2="59" y2="4" stroke="${color}" stroke-width="2.2" stroke-linecap="round" opacity=".95"/>
+            <line x1="51" y1="16" x2="58" y2="5" stroke="white" stroke-width=".7" stroke-linecap="round" opacity=".35"/>
+            <line x1="30" y1="26" x2="14" y2="37" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M5 33 L14 29 L14 43 Q9.5 46 5 43 Z" stroke="${color}" stroke-width="2" fill="rgba(0,0,0,.4)"/>
+            <circle cx="10" cy="38" r="2.5" stroke="${color}" stroke-width="1.5" fill="rgba(0,0,0,.5)"/>
+            <line x1="30" y1="50" x2="22" y2="70" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="30" y1="50" x2="38" y2="70" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="22" y1="70" x2="15" y2="72" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+            <line x1="38" y1="70" x2="45" y2="72" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    function buildFighters() {
+      el.battle.innerHTML = '';
+
+      const fighter1 = document.createElement('div');
+      fighter1.id = 'f1';
+      fighter1.className = 'fighter';
+      fighter1.innerHTML = fighterSVG('#00e5ff', false);
+      fighter1.style.left = '8%';
+
+      const fighter2 = document.createElement('div');
+      fighter2.id = 'f2';
+      fighter2.className = 'fighter';
+      fighter2.innerHTML = fighterSVG('#ff9100', true);
+      fighter2.style.right = '8%';
+
+      el.battle.appendChild(fighter1);
+      el.battle.appendChild(fighter2);
+    }
+
+    function buildDots() {
+      el.rdots.innerHTML = '';
+      for (let i = 0; i < ROUNDS; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'rdot';
+        dot.id = 'dot' + i;
+        el.rdots.appendChild(dot);
+      }
+    }
+
+    function colorDot(index, winner) {
+      const dot = document.getElementById('dot' + index);
+      if (!dot) return;
+      dot.classList.add(winner === 0 ? 'p1' : 'p2');
+    }
+
+    function updateHP() {
+      el.hf1.style.height = state.hp[0] + '%';
+      el.hf2.style.height = state.hp[1] + '%';
+      el.hn1.textContent = state.hp[0];
+      el.hn2.textContent = state.hp[1];
+      el.sc1.textContent = state.hp[0];
+      el.sc2.textContent = state.hp[1];
+    }
+
+    function clearFlashes() {
+      [el.pzone1, el.pzone2].forEach(zone => {
+        zone.classList.remove('fz-ok', 'fz-bad');
+      });
+    }
+
+    function flashZone(playerIndex, isCorrect) {
+      const zone = playerIndex === 0 ? el.pzone1 : el.pzone2;
+      zone.classList.remove('fz-ok', 'fz-bad');
+      void zone.offsetWidth;
+      zone.classList.add(isCorrect ? 'fz-ok' : 'fz-bad');
+    }
+
+    function buildButtons(container, options, playerIndex) {
+      container.innerHTML = '';
+      options.forEach(option => {
+        const button = document.createElement('button');
+        button.className = 'abtn';
+        button.textContent = option;
+        button.type = 'button';
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          handleAnswer(playerIndex, option, button);
+        });
+        container.appendChild(button);
+      });
+    }
+
+    function loadQuestion() {
+      if (state.gameOver) return;
+
+      state.currentQ = nextQuestionFromPool();
+      state.answered = [false, false];
+      state.roundDone = false;
+      state.roundWinner = null;
+      state.canNext = [false, false];
+
+      clearFlashes();
+      el.nov1.classList.remove('show');
+      el.nov2.classList.remove('show');
+      el.nov1.onclick = null;
+      el.nov2.onclick = null;
+
+      const text = `${state.currentQ.a} × ${state.currentQ.b} = ?`;
+      el.q1.textContent = text;
+      el.q2.textContent = text;
+      el.w1.textContent = '';
+      el.w2.textContent = '';
+
+      const options = shuffle([state.currentQ.ans, ...buildWrongOptions(state.currentQ.ans)]);
+      buildButtons(el.a1, [...options], 0);
+      buildButtons(el.a2, [...options], 1);
+
+      state.roundNum += 1;
+    }
+
+    function markAnswerColumn(playerIndex, selectedValue, wasCorrect) {
+      const container = playerIndex === 0 ? el.a1 : el.a2;
+      const buttons = container.querySelectorAll('.abtn');
+
+      buttons.forEach(button => {
+        button.classList.add('off');
+        if (Number(button.textContent) === state.currentQ.ans) {
+          button.classList.add('correct');
+        }
+      });
+
+      buttons.forEach(button => {
+        if (Number(button.textContent) === selectedValue) {
+          button.classList.remove('off');
+          button.classList.add(wasCorrect ? 'correct' : 'wrong');
+        }
+      });
+    }
+
+    function handleAnswer(playerIndex, value, button) {
+      if (!state.started || state.gameOver || state.answered[playerIndex]) return;
+
+      state.answered[playerIndex] = true;
+      const isCorrect = value === state.currentQ.ans;
+
+      markAnswerColumn(playerIndex, value, isCorrect);
+
+      if (!state.roundDone) {
+        if (isCorrect) {
+          state.roundDone = true;
+          state.roundWinner = playerIndex;
+          resolveRound(playerIndex);
+        } else if (state.answered[0] && state.answered[1]) {
+          state.roundDone = true;
+          state.roundWinner = null;
+          resolveDraw();
+        }
+      }
+    }
+
+    function spawnSlash(parent, x, y, width) {
+      const slash = document.createElement('div');
+      slash.className = 'slash';
+      slash.style.left = x + 'px';
+      slash.style.top = y + 'px';
+      slash.style.width = width + 'px';
+      parent.appendChild(slash);
+      setTimeout(() => slash.remove(), 420);
+    }
+
+    function spawnDamage(parent, x, y) {
+      const pop = document.createElement('div');
+      pop.className = 'dpop';
+      pop.textContent = `-${DAMAGE}`;
+      pop.style.left = x + 'px';
+      pop.style.top = y + 'px';
+      parent.appendChild(pop);
+      setTimeout(() => pop.remove(), 1000);
+    }
+
+    function shakeElement(node) {
+      node.classList.remove('shake');
+      void node.offsetWidth;
+      node.classList.add('shake');
+      setTimeout(() => node.classList.remove('shake'), 450);
+    }
+
+    function doAttack(attacker) {
+      const battleWidth = el.battle.offsetWidth;
+      const battleHeight = el.battle.offsetHeight;
+      const f1 = document.getElementById('f1');
+      const f2 = document.getElementById('f2');
+
+      if (!f1 || !f2) return;
+
+      if (attacker === 0) {
+        f1.style.transition = 'left .18s ease';
+        f1.style.left = '36%';
+
+        setTimeout(() => {
+          spawnSlash(el.battle, battleWidth * 0.58, battleHeight * 0.28, 58);
+          shakeElement(f2);
+          spawnDamage(el.battle, battleWidth * 0.6, battleHeight * 0.05);
+          setTimeout(() => {
+            f1.style.transition = 'left .28s ease';
+            f1.style.left = '8%';
+          }, 250);
+        }, 190);
+      } else {
+        f2.style.transition = 'right .18s ease';
+        f2.style.right = '36%';
+
+        setTimeout(() => {
+          spawnSlash(el.battle, battleWidth * 0.32, battleHeight * 0.28, 58);
+          shakeElement(f1);
+          spawnDamage(el.battle, battleWidth * 0.26, battleHeight * 0.05);
+          setTimeout(() => {
+            f2.style.transition = 'right .28s ease';
+            f2.style.right = '8%';
+          }, 250);
+        }, 190);
+      }
+    }
+
+    function showNextOverlay(winner) {
+      state.canNext[winner] = true;
+      const overlay = winner === 0 ? el.nov1 : el.nov2;
+
+      overlay.classList.add('show');
+      overlay.onclick = () => {
+        if (!state.canNext[winner] || state.gameOver) return;
+        state.canNext = [false, false];
+        overlay.classList.remove('show');
+        overlay.onclick = null;
+        loadQuestion();
+      };
+    }
+
+    function resolveRound(winner) {
+      const loser = winner === 0 ? 1 : 0;
+
+      flashZone(winner, true);
+      flashZone(loser, false);
+
+      state.hp[loser] = Math.max(0, state.hp[loser] - DAMAGE);
+      colorDot(state.roundNum - 1, winner);
+
+      setTimeout(() => {
+        doAttack(winner);
+        updateHP();
+      }, 350);
+
+      setTimeout(() => {
+        if (!state.gameOver) {
+          if (loser === 0) {
+            el.w1.textContent = 'Rakibin seçmesini bekle…';
+          } else {
+            el.w2.textContent = 'Rakibin seçmesini bekle…';
+          }
+        }
+      }, 600);
+
+      if (state.hp[loser] <= 0) {
+        setTimeout(() => showResult(winner), 1900);
+        return;
+      }
+
+      setTimeout(() => showNextOverlay(winner), 1100);
+    }
+
+    function resolveDraw() {
+      flashZone(0, false);
+      flashZone(1, false);
+      el.w1.textContent = 'İkisi de yanlış! Yeni soru…';
+      el.w2.textContent = 'İkisi de yanlış! Yeni soru…';
+
+      setTimeout(() => {
+        if (!state.gameOver) {
+          loadQuestion();
+        }
+      }, 1600);
+    }
+
+    function showResult(winner) {
+      state.gameOver = true;
+      const color = winner === 0 ? '#00e5ff' : '#ff9100';
+      el.resTitle.innerHTML = `<span style="color:${color}">🏆 OYUNCU ${winner + 1} KAZANDI!</span>`;
+      el.result.classList.add('show');
+    }
+
+    function resetGameState() {
+      state.hp = [MAX_HP, MAX_HP];
+      state.answered = [false, false];
+      state.roundDone = false;
+      state.roundWinner = null;
+      state.canNext = [false, false];
+      state.gameOver = false;
+      state.roundNum = 0;
+      state.currentQ = null;
+      state.pool = generatePool();
+      state.poolIndex = 0;
+      updateHP();
+      buildDots();
+      buildFighters();
+      clearFlashes();
+      el.nov1.classList.remove('show');
+      el.nov2.classList.remove('show');
+      el.nov1.onclick = null;
+      el.nov2.onclick = null;
+    }
+
+    function startGame() {
+      state.started = true;
+      el.intro.classList.remove('show');
+      el.result.classList.remove('show');
+      resetGameState();
+      loadQuestion();
+    }
+
+    el.startBtn.addEventListener('click', startGame);
+    el.restartBtn.addEventListener('click', startGame);
+
+    el.pzone1.addEventListener('click', () => {
+      if (state.roundDone && state.roundWinner === 0 && !state.gameOver && state.canNext[0]) {
+        el.nov1.click();
+      }
+    });
+
+    el.pzone2.addEventListener('click', () => {
+      if (state.roundDone && state.roundWinner === 1 && !state.gameOver && state.canNext[1]) {
+        el.nov2.click();
+      }
+    });
+
+    updateHP();
+    buildDots();
+    buildFighters();
+  </script>
+</body>
+</html>
